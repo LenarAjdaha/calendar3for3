@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>График смен 3/3</title>
+<style>
+:root{--bg:#f4f4f2;--card:#fff;--text:#161616;--muted:#9a9a9a;--work:#2f9a7a;--worktext:#fff;--line:#dcdcd8;--red:#d03a1c;--accent:#2f9a7a;--shadow:0 2px 12px rgba(0,0,0,.08);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111214;--card:#1c1e21;--text:#f1f1f1;--muted:#777;--work:#2a8a6c;--line:#33363a;--red:#ff6b4a;--shadow:none;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#111214;--card:#1c1e21;--text:#f1f1f1;--muted:#777;--work:#2a8a6c;--line:#33363a;--red:#ff6b4a;--shadow:none;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{font-size:16px;height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;min-height:100%}
+.wrap{max-width:640px;margin:0 auto;padding:12px 12px 24px}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+h1{font-size:1.2rem;margin:0}
+.tools{display:flex;gap:6px;margin-left:auto}
+.btn{min-width:2.6rem;height:2.6rem;padding:0 .6rem;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:.8rem;font-size:1rem;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-family:inherit}
+.btn:active{transform:scale(.95)}
+.btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn:disabled{opacity:.35;cursor:default}
+.card{background:var(--card);border-radius:1.1rem;padding:12px;box-shadow:var(--shadow)}
+.sub{color:var(--muted);font-size:.85em;margin:0 0 8px}
+.nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.nav h2{margin:0;font-size:1.35rem;text-transform:capitalize}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.dow{text-align:center;font-weight:700;color:var(--muted);font-size:.8rem;padding:4px 0}
+.day{position:relative;min-height:3.6rem;border-radius:.6rem;border:2px solid transparent;background:transparent;color:var(--text);font:inherit;font-weight:700;font-size:1.1rem;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:.4rem 0 .2rem;cursor:pointer}
+.day small{font-size:.7rem;font-weight:800;margin-top:.35rem;min-height:1em}
+.day.work{background:var(--work);color:var(--worktext)}
+.day.off{border-color:transparent}
+.day.out{opacity:.4;cursor:default}
+.day.hol .n{color:var(--red);text-decoration:underline}
+.day.work.hol .n{color:#fff}
+.day.today{border-color:var(--text)}
+.day.edit{outline:2px dashed var(--accent);outline-offset:-3px}
+.dot{position:absolute;top:4px;right:5px;width:.5rem;height:.5rem;border-radius:50%;background:#ffb300}
+.legend{display:flex;gap:18px;margin-top:14px;font-size:.85rem;align-items:center;flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.sq{width:1.1rem;height:1.1rem;border-radius:.3rem;display:inline-block}
+.sq.w{background:var(--work)}.sq.o{background:#fff;border:1.5px solid var(--muted)}
+.bar{display:none;margin-top:10px;font-size:.85rem;color:var(--muted);align-items:center;justify-content:space-between;gap:8px}
+.bar.show{display:flex}
+.notes{margin-top:12px;font-size:.85rem;color:var(--muted)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.modal.show{display:flex}
+.box{background:var(--card);border-radius:1.1rem;padding:16px;width:100%;max-width:420px}
+.box h3{margin:0 0 4px;font-size:1.1rem}
+textarea{width:100%;height:7rem;margin:10px 0;border-radius:.7rem;border:1px solid var(--line);background:var(--bg);color:var(--text);padding:10px;font:inherit;resize:vertical}
+.row{display:flex;gap:8px;justify-content:flex-end}
+.btn.pri{background:var(--accent);color:#fff;border-color:var(--accent)}
+@media (min-width:600px){.day{min-height:4.4rem}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>График смен 3/3</h1>
+  <div class="tools">
+    <button class="btn" id="edit" title="Редактировать смены" aria-label="Редактировать">✎</button>
+    <button class="btn" id="fm" aria-label="Уменьшить шрифт">A−</button>
+    <button class="btn" id="fp" aria-label="Увеличить шрифт">A+</button>
+    <button class="btn" id="theme" aria-label="Сменить тему">☀️</button>
+  </div>
+</header>
+<div class="card">
+  <p class="sub" id="today"></p>
+  <div class="nav">
+    <button class="btn" id="prev" aria-label="Предыдущий месяц">‹</button>
+    <h2 id="title"></h2>
+    <button class="btn" id="next" aria-label="Следующий месяц">›</button>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="bar" id="bar"><span>Режим правки: нажмите на день, чтобы сменить рабочий/выходной.</span><button class="btn" id="reset" style="height:2.2rem;font-size:.8rem">Сбросить</button></div>
+  <div class="legend">
+    <span><i class="sq w"></i>Рабочая смена</span>
+    <span><i class="sq o"></i>Выходной</span>
+  </div>
+</div>
+<p class="notes">Нажмите на число, чтобы добавить заметку. Жёлтая точка — в дне есть заметка.</p>
+</div>
+
+<div class="modal" id="modal">
+  <div class="box">
+    <h3 id="mt"></h3>
+    <div class="sub" id="ms"></div>
+    <textarea id="ta" maxlength="300" placeholder="Короткая заметка…"></textarea>
+    <div class="row">
+      <button class="btn" id="mdel">Удалить</button>
+      <button class="btn" id="mcan">Отмена</button>
+      <button class="btn pri" id="msave">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+var MONTHS=["январь","февраль","март","апрель","май","июнь","июль","август","сентябрь","октябрь","ноябрь","декабрь"];
+var MG=["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
+var DOW=["понедельник","вторник","среда","четверг","пятница","суббота","воскресенье"];
+var DS=["ПН","ВТ","СР","ЧТ","ПТ","СБ","ВС"];
+var START_Y=2026,START_M=11,COUNT=12;
+var HOL={"11-25":1,"0-1":1};
+function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+var notes=load("sc_notes",{}),ovr=load("sc_ovr",{}),size=load("sc_size",16),theme=load("sc_theme",null);
+var editMode=false,idx=0,sel=null;
+var now=new Date(),ty=now.getFullYear(),tm=now.getMonth(),td=now.getDate();
+var tIdx=(ty-START_Y)*12+(tm-START_M);
+if(tIdx>=0&&tIdx<COUNT)idx=tIdx;
+function $(i){return document.getElementById(i)}
+function key(y,m,d){return y+"-"+(m+1)+"-"+d}
+function base(y,m,d){var n=Math.round((Date.UTC(y,m,d)-Date.UTC(2026,11,3))/864e5);return((n%6)+6)%6<3}
+function isWork(y,m,d){var k=key(y,m,d);return k in ovr?ovr[k]:base(y,m,d)}
+function applyTheme(){
+  var dark=theme?theme==="dark":window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches;
+  document.documentElement.setAttribute("data-theme",dark?"dark":"light");
+  $("theme").textContent=dark?"🌙":"☀️";
+}
+function applySize(){document.documentElement.style.fontSize=size+"px";$("fm").disabled=size<=12;$("fp").disabled=size>=24}
+function render(){
+  var y=START_Y+Math.floor((START_M+idx)/12),m=(START_M+idx)%12;
+  $("title").textContent=MONTHS[m]+" "+y+" г.";
+  $("prev").disabled=idx<=0;$("next").disabled=idx>=COUNT-1;
+  var g=$("grid");g.innerHTML="";
+  DS.forEach(function(s){var e=document.createElement("div");e.className="dow";e.textContent=s;g.appendChild(e)});
+  var first=(new Date(y,m,1).getDay()+6)%7,dim=new Date(y,m+1,0).getDate();
+  var total=Math.ceil((first+dim)/7)*7;
+  for(var i=0;i<total;i++){
+    var dt=new Date(y,m,1-first+i),dy=dt.getFullYear(),dm=dt.getMonth(),dd=dt.getDate();
+    var out=dm!==m,w=isWork(dy,dm,dd);
+    var b=document.createElement("button");
+    b.className="day "+(w?"work":"off")+(out?" out":"")+(HOL[dm+"-"+dd]?" hol":"")+(!out&&editMode?" edit":"")+(dy===ty&&dm===tm&&dd===td?" today":"");
+    b.innerHTML='<span class="n">'+dd+'</span><small>'+(w?"Д":"")+'</small>'+(notes[key(dy,dm,dd)]&&!out?'<i class="dot"></i>':"");
+    if(out){b.tabIndex=-1}else{(function(dy,dm,dd){b.onclick=function(){dayClick(dy,dm,dd)}})(dy,dm,dd)}
+    g.appendChild(b);
+  }
+}
+function dayClick(y,m,d){
+  if(editMode){
+    var k=key(y,m,d),cur=isWork(y,m,d),nv=!cur;
+    if(nv===base(y,m,d))delete ovr[k];else ovr[k]=nv;
+    save("sc_ovr",ovr);render();return;
+  }
+  sel=[y,m,d];var k2=key(y,m,d);
+  var wd=(new Date(y,m,d).getDay()+6)%7;
+  $("mt").textContent=d+" "+MG[m]+" "+y;
+  $("ms").textContent=DOW[wd]+" · "+(isWork(y,m,d)?"рабочая смена":"выходной");
+  $("ta").value=notes[k]||"";
+  $("modal").classList.add("show");setTimeout(function(){$("ta").focus()},50);
+}
+function closeM(){$("modal").classList.remove("show")}
+$("msave").onclick=function(){var k=key(sel[0],sel[1],sel[2]),v=$("ta").value.trim();if(v)notes[k]=v;else delete notes[k];save("sc_notes",notes);closeM();render()};
+$("mdel").onclick=function(){delete notes[key(sel[0],sel[1],sel[2])];save("sc_notes",notes);closeM();render()};
+$("mcan").onclick=closeM;
+$("modal").onclick=function(e){if(e.target===this)closeM()};
+$("prev").onclick=function(){if(idx>0){idx--;render()}};
+$("next").onclick=function(){if(idx<COUNT-1){idx++;render()}};
+$("edit").onclick=function(){editMode=!editMode;this.classList.toggle("on",editMode);$("bar").classList.toggle("show",editMode);render()};
+$("reset").onclick=function(){if($("reset").dataset.c==="1"){ovr={};save("sc_ovr",ovr);$("reset").textContent="Сбросить";$("reset").dataset.c="0";render()}else{$("reset").textContent="Точно?";$("reset").dataset.c="1";setTimeout(function(){$("reset").textContent="Сбросить";$("reset").dataset.c="0"},3000)}};
+$("fp").onclick=function(){if(size<24){size+=1;save("sc_size",size);applySize()}};
+$("fm").onclick=function(){if(size>12){size-=1;save("sc_size",size);applySize()}};
+$("theme").onclick=function(){var dark=document.documentElement.getAttribute("data-theme")==="dark";theme=dark?"light":"dark";save("sc_theme",theme);applyTheme()};
+$("today").textContent="Сегодня: "+td+" "+MG[tm]+" "+ty+", "+DOW[(now.getDay()+6)%7];
+applyTheme();applySize();render();
+})();
+</script>
+</body>
+</html>
